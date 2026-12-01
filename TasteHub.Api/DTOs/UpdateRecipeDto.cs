@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using TasteHub.Entities;
 
@@ -24,4 +25,10 @@ public class UpdateRecipeDto
 
     [EnumDataType(typeof(RecipeCategory))]
     public RecipeCategory Category { get; set; }
+
+    // Ingredientes já existentes na base de dados
+    public List<RecipeIngredientDto> Ingredients { get; set; } = new();
+
+    // Novos ingredientes sugeridos pelo utilizador
+    public List<NewRecipeIngredientDto> NewIngredients { get; set; } = new();
 }

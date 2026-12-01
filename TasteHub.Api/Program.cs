@@ -1,4 +1,4 @@
-using System.Text;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -7,7 +7,6 @@ using TasteHub.Data;
 using TasteHub.Services;
 using TasteHub.Api.Data;
 
-
 var builder = WebApplication.CreateBuilder(args);
 
 // Serviços da aplicação
@@ -15,8 +14,8 @@ builder.Services.AddScoped<RecipeService>();
 builder.Services.AddScoped<IngredientService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<JwtService>();
-builder.Services.AddScoped<RecipeService>();
-builder.Services.AddScoped<IngredientService>();
+builder.Services.AddScoped<CommentService>();
+builder.Services.AddScoped<RatingService>();
 builder.Services.AddScoped<FavoriteService>();
 
 // Base de dados
@@ -62,6 +61,7 @@ builder.Services
 // Autorização
 builder.Services.AddAuthorization();
 
+// CORS para Angular
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AngularPolicy", policy =>
@@ -71,7 +71,6 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
-
 
 // Controllers e OpenAPI
 builder.Services.AddControllers();
@@ -86,6 +85,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 
 app.UseCors("AngularPolicy");
 
@@ -95,6 +95,7 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Inicialização dos dados
 await DbSeeder.SeedAdminAsync(app.Services, app.Configuration);
 
 app.Run();

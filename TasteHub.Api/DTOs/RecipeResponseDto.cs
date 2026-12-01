@@ -22,4 +22,7 @@ public class RecipeResponseDto
 
     public int UserId { get; set; }
     public List<RecipeIngredientResponseDto> Ingredients { get; set; } = new();
+    public string? ImageUrl { get; set; }
+    public double AverageRating { get; set; }
+    public int RatingCount { get; set; }
 }

@@ -51,6 +51,7 @@ public class FavoritesController : ControllerBase
             recipe.Category,
             recipe.Status,
             recipe.UserId,
+            recipe.ImageUrl,
 
             Ingredients = recipe.Ingredients.Select(ri => new
             {
