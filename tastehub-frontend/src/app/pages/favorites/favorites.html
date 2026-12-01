@@ -13,7 +13,17 @@
     @for (recipe of recipes(); track recipe.id) {
       <article>
         @if (recipe.imageUrl) {
-          <img [src]="recipe.imageUrl" [alt]="recipe.title" class="recipe-image" />
+          <img
+            class="recipe-photo"
+            [src]="getImageUrl(recipe.imageUrl)"
+            [alt]="'Fotografia de ' + recipe.title"
+            loading="lazy"
+          />
+        } @else {
+          <div class="image-placeholder">
+            <span class="placeholder-icon">🍽️</span>
+            <span class="placeholder-text">TasteHub</span>
+          </div>
         }
 
         <h3>🍅 {{ recipe.title }}</h3>

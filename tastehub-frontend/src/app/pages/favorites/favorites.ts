@@ -15,6 +15,7 @@ export class Favorites implements OnInit {
   private authService = inject(AuthService);
 
   private apiUrl = 'http://localhost:5199/api/favorites';
+  private imageUrl = 'http://localhost:5199';
 
   recipes = signal<Recipe[]>([]);
   isLoading = signal(true);
@@ -62,6 +63,34 @@ export class Favorites implements OnInit {
         this.isLoading.set(false);
       },
     });
+  }
+  // Construir o endereço correto das fotografias.
+  getImageUrl(imageUrl: string | null | undefined): string {
+    if (!imageUrl?.trim()) {
+      return '';
+    }
+
+    const url = imageUrl.trim();
+
+    // Corrigir os caminhos antigos das receitas de demonstração.
+    if (url.startsWith('/images/recipes/')) {
+      const fileName = url.substring('/images/recipes/'.length);
+
+      return `${this.imageUrl}/uploads/recipes/${fileName}`;
+    }
+
+    // Fotografias guardadas no backend.
+    if (url.startsWith('/uploads/')) {
+      return `${this.imageUrl}${url}`;
+    }
+
+    // Outros caminhos relativos ao backend.
+    if (url.startsWith('/')) {
+      return `${this.imageUrl}${url}`;
+    }
+
+    // URLs completas, como fotografias externas.
+    return url;
   }
 
   removeFavorite(recipeId: number): void {
