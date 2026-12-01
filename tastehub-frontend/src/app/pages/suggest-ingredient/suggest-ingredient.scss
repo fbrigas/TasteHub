@@ -6,10 +6,12 @@ main {
 
 h2 {
   margin-bottom: 20px;
+  color: #292622;
 }
 
 p {
   line-height: 1.6;
+  color: #655e55;
 }
 
 form {
@@ -26,26 +28,45 @@ form div {
 }
 
 label {
-  font-weight: bold;
+  font-weight: 700;
+  color: #292622;
 }
 
 input {
   width: 100%;
   padding: 12px;
-  border: 1px solid #ccc;
+  border: 1px solid #e9e1d7;
   border-radius: 8px;
+  background: #fff;
+  color: #292622;
   font-size: 16px;
   box-sizing: border-box;
 }
+
+input:focus {
+  outline: 2px solid rgb(199 91 57 / 15%);
+  border-color: #c75b39;
+}
+
+/* BOTÃO ENVIAR SUGESTÃO */
 
 button {
   padding: 12px;
   border: none;
   border-radius: 8px;
-  background: #e86c22;
-  color: white;
+  background: #c75b39;
+  color: #fff;
   font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+button:hover:not(:disabled) {
+  background: #a9472a;
+  transform: translateY(-1px);
 }
 
 button:disabled {
@@ -64,4 +85,16 @@ button:disabled {
 a {
   display: inline-block;
   margin-top: 20px;
+  color: #c75b39;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+a:hover {
+  color: #a9472a;
+  text-decoration: underline;
+
+  button {
+    background-color: #c75b39 !important;
+  }
 }

@@ -5,32 +5,31 @@
     <p class="success-message">✅ {{ successMessage() }}</p>
   }
 
+  @if (errorMessage()) {
+    <p class="error-message">❌ {{ errorMessage() }}</p>
+  }
+
   <section>
     <h3>🍅 Receitas pendentes de aprovação</h3>
 
-    @if (errorMessage()) {
-      <p class="error-message">❌ {{ errorMessage() }}</p>
-    }
-
     @if (isLoading()) {
       <p>A carregar receitas...</p>
-    } @else if (recipes().length === 0 && !errorMessage()) {
+    } @else if (pendingRecipes().length === 0 && !errorMessage()) {
       <p>Não existem receitas pendentes de aprovação.</p>
     } @else {
-      @for (recipe of recipes(); track recipe.id) {
+      @for (recipe of pendingRecipes(); track recipe.id) {
         <article class="recipe-card">
           <h3>{{ recipe.title }}</h3>
-
           <p>{{ recipe.description }}</p>
-
           <p>⏱️ {{ recipe.durationInMinutes }} minutos</p>
-
           <p>👤 Utilizador: {{ recipe.userId }}</p>
 
           <div class="recipe-actions">
             <a [routerLink]="['/recipes', recipe.id]" [queryParams]="{ from: 'admin' }">
               👁️ Ver detalhes
             </a>
+
+            <a [routerLink]="['/recipes', recipe.id, 'edit']"> ✏️ Editar </a>
 
             <button
               type="button"
@@ -48,6 +47,37 @@
             >
               {{ isProcessing(recipe.id) ? 'A processar...' : '❌ Rejeitar' }}
             </button>
+          </div>
+        </article>
+      }
+    }
+  </section>
+
+  <hr />
+
+  <section>
+    <h3>📖 Todas as outras receitas</h3>
+
+    @if (isLoading()) {
+      <p>A carregar receitas...</p>
+    } @else if (otherRecipes().length === 0 && !errorMessage()) {
+      <p>Não existem outras receitas.</p>
+    } @else {
+      @for (recipe of otherRecipes(); track recipe.id) {
+        <article class="recipe-card">
+          <h3>{{ recipe.title }}</h3>
+
+          <p>{{ recipe.description }}</p>
+          <p>⏱️ {{ recipe.durationInMinutes }} minutos</p>
+          <p>👤 Utilizador: {{ recipe.userId }}</p>
+          <p>Estado: {{ getStatusLabel(recipe.status) }}</p>
+
+          <div class="recipe-actions">
+            <a [routerLink]="['/recipes', recipe.id]" [queryParams]="{ from: 'admin' }">
+              👁️ Ver detalhes
+            </a>
+
+            <a [routerLink]="['/recipes', recipe.id, 'edit']"> ✏️ Editar </a>
           </div>
         </article>
       }

@@ -1,33 +1,92 @@
-<main>
-  <h2>Iniciar sessão</h2>
+<main class="login-page">
+  <div class="login-container">
+    <section class="login-card">
+      <div class="login-header">
+        <div class="login-icon">🍅</div>
 
-  <form (ngSubmit)="onSubmit()">
-    <div>
-      <label for="email">Email:</label>
-      <input
-        type="email"
-        id="email"
-        name="email"
-        placeholder="Introduz o teu email"
-        required
-        [(ngModel)]="email"
-      />
-    </div>
+        <span class="login-eyebrow"> BEM-VINDO AO TASTEHUB </span>
 
-    <div>
-      <label for="password">Password:</label>
-      <input
-        type="password"
-        id="password"
-        name="password"
-        placeholder="Introduz a tua password"
-        required
-        [(ngModel)]="password"
-      />
+        <h1>Que bom ter-te de volta!</h1>
+
+        <p>Inicia sessão para guardar as tuas receitas favoritas e partilhar novos sabores.</p>
+      </div>
+
+      <form class="login-form" (ngSubmit)="onSubmit()" #loginForm="ngForm">
+        <div class="form-field">
+          <label for="email">Endereço de email</label>
+
+          <input
+            id="email"
+            name="email"
+            type="email"
+            placeholder="exemplo@email.com"
+            autocomplete="email"
+            [(ngModel)]="email"
+            required
+            email
+            [disabled]="isLoading()"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="password">Palavra-passe</label>
+
+          <div class="password-field">
+            <input
+              id="password"
+              name="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              placeholder="Introduz a tua palavra-passe"
+              autocomplete="current-password"
+              [(ngModel)]="password"
+              required
+              [disabled]="isLoading()"
+            />
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePasswordVisibility()"
+              [disabled]="isLoading()"
+              [attr.aria-label]="showPassword() ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe'"
+              [attr.aria-pressed]="showPassword()"
+            >
+              @if (showPassword()) {
+                Ocultar
+              } @else {
+                Mostrar
+              }
+            </button>
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="login-error" role="alert">
+            <span>⚠️</span>
+            <p>{{ errorMessage() }}</p>
+          </div>
+        }
+
+        <button type="submit" class="login-submit" [disabled]="isLoading() || loginForm.invalid">
+          @if (isLoading()) {
+            <span>A iniciar sessão...</span>
+          } @else {
+            <span>Entrar na minha conta</span>
+            <span aria-hidden="true">→</span>
+          }
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>
+          Ainda não tens conta?
+          <a routerLink="/register"> Cria a tua conta gratuitamente </a>
+        </p>
+      </div>
+    </section>
+
+    <div class="login-bottom-text">
+      <span>Feito com ❤️ para quem adora cozinhar.</span>
     </div>
-    @if (errorMessage()) {
-      <p style="color: red">{{ errorMessage() }}</p>
-    }
-    <button type="submit">Entrar</button>
-  </form>
+  </div>
 </main>

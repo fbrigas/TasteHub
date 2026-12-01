@@ -1,1 +1,82 @@
 /* You can add global styles to this file, and also import other style files */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --color-primary: #c75b39;
+  --color-primary-hover: #a9472a;
+  --color-secondary: #344d3b;
+
+  --color-background: #faf7f2;
+  --color-surface: #ffffff;
+
+  --color-text: #292622;
+  --color-text-muted: #71695f;
+
+  --color-border: #e9e1d7;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+
+  --shadow-card: 0 6px 24px rgba(49, 37, 26, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: 'DM Sans', Arial, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  transition: color 0.2s ease;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(199, 91, 57, 0.25);
+  outline-offset: 1px;
+}
+
+::selection {
+  background: #f0c7b9;
+  color: #292622;
+}

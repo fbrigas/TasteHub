@@ -1,63 +1,257 @@
-<main>
-  @if (isLoading()) {
-    <p>A carregar receita...</p>
-  } @else if (errorMessage()) {
-    <h2>⚠️ Não foi possível abrir a receita</h2>
-
-    <p>{{ errorMessage() }}</p>
-  } @else if (recipe(); as currentRecipe) {
-    <h2>🍅 {{ currentRecipe.title }}</h2>
-
-    <p>{{ currentRecipe.description }}</p>
-
-    <p>
-      ⏱️ Tempo de preparação:
-      {{ currentRecipe.durationInMinutes }} minutos
-    </p>
-
-    <!-- Favoritos -->
-    @if (isLoggedIn() && currentRecipe.status === 2) {
-      <section>
-        <button
-          type="button"
-          (click)="toggleFavorite(currentRecipe.id)"
-          [disabled]="isSavingFavorite() || isLoadingFavorite()"
-        >
-          @if (isLoadingFavorite()) {
-            A verificar favoritos...
-          } @else if (isSavingFavorite()) {
-            A guardar...
-          } @else if (isFavorite()) {
-            ❤️ Remover dos favoritos
-          } @else {
-            🤍 Adicionar aos favoritos
-          }
-        </button>
-
-        @if (favoriteMessage()) {
-          <p>{{ favoriteMessage() }}</p>
-        }
-      </section>
-    }
-
-    <h3>🥕 Ingredientes</h3>
-
-    @for (ingredient of currentRecipe.ingredients; track $index) {
-      <p>
-        {{ ingredient.name }} -
-        {{ ingredient.quantity }}
-        {{ ingredient.unit }}
-      </p>
-    } @empty {
-      <p>Esta receita ainda não tem ingredientes associados.</p>
-    }
-
-    <h3>👨‍🍳 Modo de preparação</h3>
-
-    <p>{{ currentRecipe.instructions }}</p>
-  }
-
-  <a [routerLink]="backUrl">
+<main class="detail-container">
+  <a class="back-link" [routerLink]="backUrl">
     {{ backText }}
   </a>
+
+  @if (isLoading()) {
+    <section class="feedback-state">
+      <span class="feedback-icon">⏳</span>
+      <h2>A preparar a receita...</h2>
+      <p>Estamos a reunir todos os ingredientes.</p>
+    </section>
+  } @else if (errorMessage()) {
+    <section class="feedback-state">
+      <span class="feedback-icon">⚠️</span>
+      <h2>Não foi possível abrir a receita</h2>
+      <p>{{ errorMessage() }}</p>
+    </section>
+  } @else if (recipe(); as currentRecipe) {
+    <!-- CABEÇALHO COM INFORMAÇÕES E FOTOGRAFIA -->
+
+    <section class="recipe-hero">
+      <div class="recipe-hero-info">
+        <span class="eyebrow"> 🍅 RECEITAS DA COMUNIDADE </span>
+
+        <h1>{{ currentRecipe.title }}</h1>
+
+        <p class="recipe-description">
+          {{ currentRecipe.description }}
+        </p>
+
+        <div class="recipe-meta">
+          <span>⏱️ {{ currentRecipe.durationInMinutes }} minutos</span>
+
+          @if (currentRecipe.status === 2) {
+            <span>⭐ {{ rating().average }} / 5</span>
+            <span>💬 {{ comments().length }} comentários</span>
+          }
+        </div>
+
+        <!-- FAVORITOS -->
+
+        @if (isLoggedIn() && currentRecipe.status === 2) {
+          <div class="favorite-section">
+            <button
+              type="button"
+              class="favorite-button"
+              [class.is-favorite]="isFavorite()"
+              (click)="toggleFavorite(currentRecipe.id)"
+              [disabled]="isSavingFavorite() || isLoadingFavorite()"
+            >
+              @if (isLoadingFavorite()) {
+                A verificar favoritos...
+              } @else if (isSavingFavorite()) {
+                A guardar...
+              } @else if (isFavorite()) {
+                ❤️ Remover dos favoritos
+              } @else {
+                🤍 Adicionar aos favoritos
+              }
+            </button>
+
+            @if (favoriteMessage()) {
+              <p class="feedback-message">
+                {{ favoriteMessage() }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- FOTOGRAFIA -->
+
+      <div class="recipe-hero-image">
+        @if (currentRecipe.imageUrl) {
+          <img
+            class="recipe-hero-photo"
+            [src]="getImageUrl(currentRecipe.imageUrl)"
+            [alt]="'Fotografia da receita ' + currentRecipe.title"
+          />
+        } @else {
+          <div class="recipe-cover-placeholder">
+            <span class="placeholder-icon">🍽️</span>
+            <span class="placeholder-text">TasteHub</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    <!-- INGREDIENTES E PREPARAÇÃO -->
+
+    <div class="recipe-content-grid">
+      <section class="content-card ingredients-card">
+        <span class="eyebrow">O QUE VAIS PRECISAR</span>
+        <h2>🥕 Ingredientes</h2>
+
+        <div class="ingredients-list">
+          @for (ingredient of currentRecipe.ingredients; track $index) {
+            <div class="ingredient-item">
+              <span class="ingredient-dot"></span>
+
+              <span class="ingredient-name">
+                {{ ingredient.name }}
+              </span>
+
+              <strong class="ingredient-quantity">
+                {{ ingredient.quantity }} {{ ingredient.unit }}
+              </strong>
+            </div>
+          } @empty {
+            <p>Esta receita ainda não tem ingredientes associados.</p>
+          }
+        </div>
+      </section>
+
+      <section class="content-card preparation-card">
+        <span class="eyebrow">PASSO A PASSO</span>
+        <h2>👨‍🍳 Modo de preparação</h2>
+
+        <div class="instructions">
+          {{ currentRecipe.instructions }}
+        </div>
+      </section>
+    </div>
+
+    @if (currentRecipe.status === 2) {
+      <!-- AVALIAÇÕES -->
+
+      <section class="content-card interaction-section">
+        <span class="eyebrow">A OPINIÃO DA COMUNIDADE</span>
+        <h2>⭐ Avaliações</h2>
+
+        <div class="rating-summary">
+          <strong>{{ rating().average }} / 5</strong>
+
+          <span>
+            {{ rating().count }}
+            {{ rating().count === 1 ? 'avaliação' : 'avaliações' }}
+          </span>
+        </div>
+
+        @if (isLoggedIn()) {
+          <p class="rating-label">A tua avaliação:</p>
+
+          <div class="rating-stars">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+              <button
+                type="button"
+                class="star-button"
+                [class.active]="star <= selectedRating"
+                [disabled]="isSavingRating()"
+                [attr.aria-label]="'Avaliar com ' + star + ' estrelas'"
+                (click)="rateRecipe(currentRecipe.id, star)"
+              >
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M12 2.5 15 8.6l6.7 1-4.9 4.8 1.2 6.7L12 18l-6 3.1 1.2-6.7-4.9-4.8 6.7-1L12 2.5Z"
+                  />
+                </svg>
+              </button>
+            }
+          </div>
+
+          @if (isSavingRating()) {
+            <p class="feedback-message">A guardar avaliação...</p>
+          }
+        } @else {
+          <p class="login-hint">Inicia sessão para avaliar esta receita.</p>
+        }
+
+        @if (ratingMessage()) {
+          <p class="feedback-message">
+            {{ ratingMessage() }}
+          </p>
+        }
+      </section>
+
+      <!-- COMENTÁRIOS -->
+
+      <section class="content-card interaction-section">
+        <span class="eyebrow">PARTILHA A TUA EXPERIÊNCIA</span>
+        <h2>💬 Comentários</h2>
+
+        @if (isLoggedIn()) {
+          <div class="comment-form">
+            <textarea
+              name="newComment"
+              [(ngModel)]="newComment"
+              rows="4"
+              maxlength="1000"
+              placeholder="Já experimentaste esta receita? Conta-nos como correu..."
+            ></textarea>
+
+            <button
+              type="button"
+              class="primary-button"
+              (click)="addComment(currentRecipe.id)"
+              [disabled]="isSavingComment()"
+            >
+              @if (isSavingComment()) {
+                A publicar...
+              } @else {
+                Publicar comentário →
+              }
+            </button>
+          </div>
+        } @else {
+          <p class="login-hint">Inicia sessão para comentar esta receita.</p>
+        }
+
+        @if (commentMessage()) {
+          <p class="feedback-message">
+            {{ commentMessage() }}
+          </p>
+        }
+
+        <div class="comments-list">
+          @for (comment of comments(); track comment.id) {
+            <article class="comment-card">
+              <div class="comment-header">
+                <strong>👤 {{ comment.userName }}</strong>
+                <small>{{ comment.createdAt }}</small>
+              </div>
+
+              <p>{{ comment.content }}</p>
+
+              @if (canDeleteComment(comment)) {
+                <button
+                  type="button"
+                  class="delete-comment-button"
+                  (click)="deleteComment(comment.id, currentRecipe.id)"
+                  [disabled]="deletingCommentIds().includes(comment.id)"
+                >
+                  🗑️ Eliminar comentário
+                </button>
+              }
+            </article>
+          } @empty {
+            <div class="empty-comments">
+              <span>💭</span>
+              <p>Ainda não existem comentários nesta receita.</p>
+              <p>Sê a primeira pessoa a partilhar a tua experiência!</p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
 </main>

@@ -1,59 +1,144 @@
-<main>
-  <h2>🍅 As minhas receitas</h2>
+<main class="my-recipes-page">
+  <section class="page-header">
+    <div>
+      <span class="eyebrow">🍅 O MEU CANTINHO</span>
+      <h1>As minhas receitas</h1>
+      <p>
+        Gere as tuas criações, acompanha as aprovações e partilha os teus sabores com a comunidade.
+      </p>
+    </div>
 
-  <a routerLink="/recipes/create"> ➕ Criar nova receita </a>
+    <a class="create-button" routerLink="/recipes/create"> <span>＋</span> Criar receita </a>
+  </section>
 
   @if (successMessage()) {
-    <p class="success-message">✅ {{ successMessage() }}</p>
+    <div class="feedback success-message">✅ {{ successMessage() }}</div>
   }
 
   @if (errorMessage()) {
-    <p class="error-message">❌ {{ errorMessage() }}</p>
+    <div class="feedback error-message">⚠️ {{ errorMessage() }}</div>
   }
 
   @if (isLoading()) {
-    <p>A carregar receitas...</p>
+    <section class="empty-state">
+      <span class="empty-icon">⏳</span>
+      <h2>A preparar as tuas receitas...</h2>
+      <p>Estamos a reunir todas as tuas criações.</p>
+    </section>
   } @else if (recipes().length === 0 && !errorMessage()) {
-    <p>Ainda não criaste nenhuma receita.</p>
-  } @else {
-    @for (recipe of recipes(); track recipe.id) {
-      <article class="recipe-card">
-        <h3>{{ recipe.title }}</h3>
+    <section class="empty-state">
+      <span class="empty-icon">👨‍🍳</span>
+      <h2>A tua cozinha está à tua espera!</h2>
+      <p>
+        Ainda não criaste nenhuma receita. Que tal começares por partilhar um dos teus pratos
+        favoritos?
+      </p>
 
-        <p>{{ recipe.description }}</p>
-
-        <p>⏱️ {{ recipe.durationInMinutes }} minutos</p>
-
-        <p>
-          <strong>Estado:</strong>
-          {{ getStatus(recipe.status) }}
-        </p>
-
-        <div class="recipe-actions">
-          <a [routerLink]="['/recipes', recipe.id]" [queryParams]="{ from: 'my-recipes' }">
-            👁️ Ver detalhes
-          </a>
-
-          @if (recipe.status === 0) {
-            <button
-              type="button"
-              (click)="submitRecipe(recipe.id)"
-              [disabled]="isProcessing(recipe.id)"
-            >
-              {{ isProcessing(recipe.id) ? 'A processar...' : '📤 Submeter para aprovação' }}
-            </button>
-            <a [routerLink]="['/recipes', recipe.id, 'edit']"> ✏️ Editar </a>
-          }
-
-          <button
-            type="button"
-            (click)="deleteRecipe(recipe.id)"
-            [disabled]="isProcessing(recipe.id)"
-          >
-            {{ isProcessing(recipe.id) ? 'A processar...' : '🗑️ Eliminar' }}
-          </button>
+      <a class="create-button" routerLink="/recipes/create"> ＋ Criar a primeira receita </a>
+    </section>
+  } @else if (recipes().length > 0) {
+    <section class="recipes-section">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">AS TUAS CRIAÇÕES</span>
+          <h2>O teu livro de receitas</h2>
         </div>
-      </article>
-    }
+
+        <span class="recipe-count">
+          {{ recipes().length }}
+          {{ recipes().length === 1 ? 'receita' : 'receitas' }}
+        </span>
+      </div>
+
+      <div class="recipes-grid">
+        @for (recipe of recipes(); track recipe.id) {
+          <article class="recipe-card">
+            <a
+              class="recipe-image"
+              [routerLink]="['/recipes', recipe.id]"
+              [queryParams]="{ from: 'my-recipes' }"
+              [attr.aria-label]="'Ver receita: ' + recipe.title"
+            >
+              @if (recipe.imageUrl) {
+                <img
+                  [src]="getImageUrl(recipe.imageUrl)"
+                  [alt]="'Fotografia de ' + recipe.title"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="image-placeholder">
+                  <span class="placeholder-icon">🍽️</span>
+                  <span class="placeholder-text">TasteHub</span>
+                </div>
+              }
+
+              <span
+                class="status-badge"
+                [class.status-draft]="recipe.status === 0"
+                [class.status-pending]="recipe.status === 1"
+                [class.status-approved]="recipe.status === 2"
+                [class.status-rejected]="recipe.status === 3"
+              >
+                {{ getStatus(recipe.status) }}
+              </span>
+            </a>
+
+            <div class="recipe-content">
+              <div class="recipe-meta">
+                <span>⏱️ {{ recipe.durationInMinutes }} min</span>
+                <span>{{ getCategoryName(recipe.category) }}</span>
+              </div>
+
+              <h3>
+                <a [routerLink]="['/recipes', recipe.id]" [queryParams]="{ from: 'my-recipes' }">
+                  {{ recipe.title }}
+                </a>
+              </h3>
+
+              <p class="recipe-description">
+                {{ recipe.description }}
+              </p>
+
+              <div class="recipe-actions">
+                <a
+                  class="action-button view-button"
+                  [routerLink]="['/recipes', recipe.id]"
+                  [queryParams]="{ from: 'my-recipes' }"
+                >
+                  👁️ Ver detalhes
+                </a>
+
+                @if (recipe.status === 0 || recipe.status === 3) {
+                  <a
+                    class="action-button edit-button"
+                    [routerLink]="['/recipes', recipe.id, 'edit']"
+                  >
+                    ✏️ Editar
+                  </a>
+
+                  <button
+                    class="action-button submit-button"
+                    type="button"
+                    (click)="submitRecipe(recipe.id)"
+                    [disabled]="isProcessing(recipe.id)"
+                  >
+                    {{ isProcessing(recipe.id) ? 'A processar...' : '📤 Submeter' }}
+                  </button>
+                }
+
+                <button
+                  class="action-button delete-button"
+                  type="button"
+                  (click)="deleteRecipe(recipe.id)"
+                  [disabled]="isProcessing(recipe.id)"
+                >
+                  🗑️ Eliminar
+                </button>
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
   }
 </main>

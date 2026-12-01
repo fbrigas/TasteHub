@@ -1,4 +1,3 @@
-
 export interface Recipe {
   id: number;
   title: string;
@@ -6,8 +5,12 @@ export interface Recipe {
   instructions: string;
   durationInMinutes: number;
   difficulty: number;
+  category: number;
   status: number;
   userId: number;
+  averageRating?: number;
+  ratingCount?: number;
+  imageUrl?: string | null;
   ingredients: RecipeIngredient[];
 }
 

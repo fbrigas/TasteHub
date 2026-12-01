@@ -61,6 +61,29 @@ export class AdminDashboard implements OnInit {
     });
   }
 
+  pendingRecipes(): Recipe[] {
+    return this.recipes().filter((recipe) => recipe.status === 1);
+  }
+
+  otherRecipes(): Recipe[] {
+    return this.recipes().filter((recipe) => recipe.status !== 1);
+  }
+
+  getStatusLabel(status: number): string {
+    switch (status) {
+      case 0:
+        return 'Rascunho';
+      case 1:
+        return 'Pendente';
+      case 2:
+        return 'Aprovada';
+      case 3:
+        return 'Rejeitada';
+      default:
+        return 'Desconhecido';
+    }
+  }
+
   loadRecipes(): void {
     const headers = this.getHeaders();
 
@@ -75,7 +98,7 @@ export class AdminDashboard implements OnInit {
 
     this.http.get<Recipe[]>(this.recipesUrl, { headers }).subscribe({
       next: (data) => {
-        this.recipes.set(data.filter((recipe) => recipe.status === 1));
+        this.recipes.set(data);
         this.isLoading.set(false);
       },
       error: () => {
@@ -117,6 +140,10 @@ export class AdminDashboard implements OnInit {
     return this.processingIngredientIds().includes(id);
   }
 
+  private notifyPendingApprovalsChanged(): void {
+    window.dispatchEvent(new Event('tastehub:pending-approvals-changed'));
+  }
+
   private processRecipe(id: number, action: 'approve' | 'reject'): void {
     if (this.isProcessing(id)) {
       return;
@@ -131,17 +158,24 @@ export class AdminDashboard implements OnInit {
 
     this.errorMessage.set('');
     this.successMessage.set('');
+
     this.processingIds.update((ids) => [...ids, id]);
 
     this.http.post<void>(`${this.recipesUrl}/${id}/${action}`, {}, { headers }).subscribe({
       next: () => {
-        this.recipes.update((recipes) => recipes.filter((recipe) => recipe.id !== id));
+        const newStatus = action === 'approve' ? 2 : 3;
+
+        this.recipes.update((recipes) =>
+          recipes.map((recipe) => (recipe.id === id ? { ...recipe, status: newStatus } : recipe)),
+        );
 
         this.successMessage.set(
           action === 'approve' ? 'Receita aprovada com sucesso!' : 'Receita rejeitada com sucesso!',
         );
 
         this.processingIds.update((ids) => ids.filter((item) => item !== id));
+
+        this.notifyPendingApprovalsChanged();
       },
       error: (error) => {
         this.errorMessage.set(
@@ -193,6 +227,8 @@ export class AdminDashboard implements OnInit {
         );
 
         this.processingIngredientIds.update((ids) => ids.filter((item) => item !== id));
+
+        this.notifyPendingApprovalsChanged();
       },
       error: (error) => {
         this.ingredientError.set(

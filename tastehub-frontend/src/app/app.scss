@@ -1,30 +1,337 @@
-header {
-  background-color: #e85d3f;
-  color: white;
-  padding: 30px;
-  text-align: center;
+:host {
+  display: block;
+  min-height: 100vh;
+}
 
-  h1 {
-    font-size: 36px;
-    margin-bottom: 10px;
+/* CABEÇALHO */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  border-bottom: 1px solid #eee6dc;
+}
+
+.header-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 18px 24px;
+}
+
+/* LOGÓTIPO */
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand-icon {
+  font-size: 30px;
+}
+
+.brand-name {
+  color: #c75b39;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+/* NAVEGAÇÃO */
+
+.main-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: 16px;
+  flex-wrap: nowrap;
+}
+
+.main-nav a {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #655e55;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.main-nav a:hover,
+.main-nav a.active {
+  color: #c75b39;
+}
+
+/* ADMINISTRAÇÃO — CONTADOR DE PENDENTES */
+
+.main-nav .admin-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.admin-notification-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  box-sizing: border-box;
+  box-shadow: 0 2px 6px rgb(220 38 38 / 20%);
+}
+
+.main-nav a:hover .admin-notification-count,
+.main-nav a.active .admin-notification-count {
+  color: #fff;
+}
+
+/* AÇÕES DO CABEÇALHO */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  gap: 10px;
+}
+
+.user-greeting {
+  color: #655e55;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.btn-primary,
+.btn-login,
+.btn-logout {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background: #c75b39;
+  color: #fff;
+  border: 1px solid #c75b39;
+}
+
+.btn-primary:hover {
+  background: #a9472a;
+  border-color: #a9472a;
+  transform: translateY(-1px);
+}
+
+.btn-login {
+  color: #344d3b;
+  background: transparent;
+  border: 1px solid #dcd5ca;
+}
+
+.btn-login:hover {
+  background: #f5f0e9;
+}
+
+.btn-logout {
+  background: transparent;
+  border: 1px solid #e6ddd2;
+  color: #655e55;
+}
+
+.btn-logout:hover {
+  background: #fff1ed;
+  color: #c75b39;
+}
+
+/* RODAPÉ */
+
+.site-footer {
+  margin-top: 80px;
+  background: #344d3b;
+  color: #fff;
+}
+
+.footer-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 30px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 28px;
+}
+
+.footer-brand span {
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.footer-brand p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #d3ded5;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.footer-links a {
+  color: #e8eee8;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  text-decoration: underline;
+}
+
+.footer-bottom {
+  padding: 18px;
+  border-top: 1px solid #506657;
+  color: #cbd9ce;
+  font-size: 12px;
+  text-align: center;
+}
+
+/* ECRÃS INTERMÉDIOS */
+
+@media (max-width: 1350px) {
+  .header-container {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    row-gap: 14px;
   }
 
-  p {
-    font-size: 18px;
+  .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    justify-content: center;
+    gap: 24px;
+  }
+
+  .header-actions {
+    margin-left: auto;
   }
 }
 
-main {
-  max-width: 1100px;
-  margin: 40px auto;
-  padding: 20px;
+/* TABLETS */
 
-  h2 {
-    color: #333;
-    font-size: 28px;
+@media (max-width: 850px) {
+  .main-nav {
+    gap: 18px;
   }
 
-  p {
-    color: #666;
+  .main-nav a {
+    font-size: 12px;
+  }
+
+  .user-greeting {
+    display: none;
+  }
+}
+
+/* TELEMÓVEIS */
+
+@media (max-width: 650px) {
+  .header-container {
+    padding: 15px;
+    gap: 14px;
+  }
+
+  .brand-name {
+    font-size: 22px;
+  }
+
+  .brand-icon {
+    font-size: 26px;
+  }
+
+  .main-nav {
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .main-nav a {
+    font-size: 12px;
+  }
+
+  .admin-notification-count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    font-size: 10px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .user-greeting {
+    display: none;
+  }
+
+  .btn-primary,
+  .btn-login,
+  .btn-logout {
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .footer-container {
+    flex-direction: column;
+    padding: 35px 20px;
+  }
+}
+
+/* TELEMÓVEIS PEQUENOS */
+
+@media (max-width: 400px) {
+  .header-container {
+    justify-content: center;
+  }
+
+  .header-actions {
+    justify-content: center;
+    margin-left: 0;
+  }
+
+  .main-nav {
+    gap: 12px;
   }
 }

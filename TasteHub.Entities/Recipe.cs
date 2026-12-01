@@ -16,6 +16,7 @@ public class Recipe
     public List<Comment> Comments { get; set; } = new();
     public List<Favorite> Favorites { get; set; } = new();
     public List<Rating> Ratings { get; set; } = new();
+    public string? ImageUrl { get; set; }
 
 }
 

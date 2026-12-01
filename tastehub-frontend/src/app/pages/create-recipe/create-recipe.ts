@@ -1,8 +1,10 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth';
+import { RecipeService } from '../../services/recipe';
+import { MEASUREMENT_UNITS } from '../../shared/measurement-units';
 
 interface RecipeIngredient {
   ingredientId: number;
@@ -21,19 +23,25 @@ interface Ingredient {
   name: string;
 }
 
+interface CreatedRecipe {
+  id: number;
+}
+
 @Component({
   selector: 'app-create-recipe',
   imports: [FormsModule, RouterLink],
   templateUrl: './create-recipe.html',
   styleUrl: './create-recipe.scss',
 })
-export class CreateRecipe implements OnInit {
+export class CreateRecipe implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
+  private recipeService = inject(RecipeService);
 
   private ingredientsUrl = 'http://localhost:5199/api/ingredients';
-
   private recipesUrl = 'http://localhost:5199/api/recipes';
+
+  readonly measurementUnits = MEASUREMENT_UNITS;
 
   title = '';
   description = '';
@@ -55,12 +63,19 @@ export class CreateRecipe implements OnInit {
   suggestedQuantity = 100;
   suggestedUnit = 'g';
 
+  selectedImage: File | null = null;
+  imagePreview: string | null = null;
+
   errorMessage = '';
   saveMessage = signal('');
   isSaving = signal(false);
 
   ngOnInit(): void {
     this.loadIngredients();
+  }
+
+  ngOnDestroy(): void {
+    this.clearImage();
   }
 
   loadIngredients(): void {
@@ -74,34 +89,89 @@ export class CreateRecipe implements OnInit {
     });
   }
 
+  isKnownUnit(unit: string): boolean {
+    return this.measurementUnits.some((item) => item.value === unit);
+  }
+
+  private isValidQuantityAndUnit(quantity: number, unit: string): boolean {
+    return (
+      Number.isFinite(quantity) &&
+      quantity >= 0.001 &&
+      quantity <= 999999 &&
+      typeof unit === 'string' &&
+      this.isKnownUnit(unit)
+    );
+  }
+
+  private normalizeName(name: string): string {
+    return name.trim().toLocaleLowerCase('pt-PT');
+  }
+
+  onImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+
+    this.errorMessage = '';
+
+    if (!file) {
+      return;
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+    if (!allowedTypes.includes(file.type)) {
+      this.errorMessage = 'Seleciona uma imagem JPG, PNG ou WebP.';
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.errorMessage = 'A fotografia não pode ultrapassar 5 MB.';
+      input.value = '';
+      return;
+    }
+
+    this.clearImage();
+
+    this.selectedImage = file;
+    this.imagePreview = URL.createObjectURL(file);
+  }
+
+  clearImage(): void {
+    if (this.imagePreview) {
+      URL.revokeObjectURL(this.imagePreview);
+    }
+
+    this.selectedImage = null;
+    this.imagePreview = null;
+  }
+
   addIngredient(): void {
     this.errorMessage = '';
 
-    const exists = this.availableIngredients.some((item) => item.id === this.newIngredientId);
+    const selectedId = Number(this.newIngredientId);
 
-    const alreadyAdded = this.ingredients.some(
-      (item) => item.ingredientId === this.newIngredientId,
-    );
+    const ingredient = this.availableIngredients.find((item) => item.id === selectedId);
 
-    if (!exists) {
+    if (!ingredient) {
       this.errorMessage = 'Seleciona um ingrediente válido.';
       return;
     }
 
-    if (alreadyAdded) {
+    if (this.ingredients.some((item) => item.ingredientId === selectedId)) {
       this.errorMessage = 'Este ingrediente já foi adicionado à receita.';
       return;
     }
 
-    if (!Number.isFinite(this.newQuantity) || this.newQuantity <= 0 || !this.newUnit.trim()) {
-      this.errorMessage = 'Indica uma quantidade e uma unidade válidas.';
+    if (!this.isValidQuantityAndUnit(this.newQuantity, this.newUnit)) {
+      this.errorMessage = 'Seleciona uma unidade e indica uma quantidade válida.';
       return;
     }
 
     this.ingredients.push({
-      ingredientId: this.newIngredientId,
+      ingredientId: selectedId,
       quantity: this.newQuantity,
-      unit: this.newUnit.trim(),
+      unit: this.newUnit,
     });
 
     this.newIngredientId = 0;
@@ -119,26 +189,26 @@ export class CreateRecipe implements OnInit {
       return;
     }
 
-    if (
-      !Number.isFinite(this.suggestedQuantity) ||
-      this.suggestedQuantity <= 0 ||
-      !this.suggestedUnit.trim()
-    ) {
-      this.errorMessage = 'Indica uma quantidade e uma unidade válidas.';
+    if (!this.isValidQuantityAndUnit(this.suggestedQuantity, this.suggestedUnit)) {
+      this.errorMessage = 'Seleciona uma unidade e indica uma quantidade válida.';
       return;
     }
 
-    const normalizedName = name.toLocaleLowerCase();
+    const normalizedName = this.normalizeName(name);
 
     const alreadyExists = this.availableIngredients.some(
-      (item) => item.name.trim().toLocaleLowerCase() === normalizedName,
+      (item) => this.normalizeName(item.name) === normalizedName,
     );
 
     const alreadySuggested = this.newIngredients.some(
-      (item) => item.name.trim().toLocaleLowerCase() === normalizedName,
+      (item) => this.normalizeName(item.name) === normalizedName,
     );
 
-    if (alreadyExists || alreadySuggested) {
+    const alreadyAdded = this.ingredients.some(
+      (item) => this.normalizeName(this.getIngredientName(item.ingredientId)) === normalizedName,
+    );
+
+    if (alreadyExists || alreadySuggested || alreadyAdded) {
       this.errorMessage = 'Este ingrediente já existe ou já foi adicionado.';
       return;
     }
@@ -146,7 +216,7 @@ export class CreateRecipe implements OnInit {
     this.newIngredients.push({
       name,
       quantity: this.suggestedQuantity,
-      unit: this.suggestedUnit.trim(),
+      unit: this.suggestedUnit,
     });
 
     this.suggestedName = '';
@@ -173,6 +243,9 @@ export class CreateRecipe implements OnInit {
       return;
     }
 
+    this.errorMessage = '';
+    this.saveMessage.set('');
+
     const token = this.authService.getToken();
 
     if (!token) {
@@ -189,9 +262,35 @@ export class CreateRecipe implements OnInit {
       !Number.isInteger(this.durationInMinutes) ||
       this.durationInMinutes < 1 ||
       this.durationInMinutes > 1440 ||
-      this.ingredients.length + this.newIngredients.length === 0
+      ![0, 1, 2].includes(Number(this.difficulty)) ||
+      ![0, 1, 2, 3, 4, 5].includes(Number(this.category))
     ) {
-      this.saveMessage.set('Preenche os campos obrigatórios e adiciona pelo menos um ingrediente.');
+      this.saveMessage.set('Verifica os campos obrigatórios da receita.');
+      return;
+    }
+
+    if (this.ingredients.length + this.newIngredients.length === 0) {
+      this.saveMessage.set('Adiciona pelo menos um ingrediente.');
+      return;
+    }
+
+    const invalidExistingIngredient = this.ingredients.some(
+      (item) => !this.isValidQuantityAndUnit(item.quantity, item.unit),
+    );
+
+    const invalidNewIngredient = this.newIngredients.some(
+      (item) => !this.isValidQuantityAndUnit(item.quantity, item.unit),
+    );
+
+    if (invalidExistingIngredient || invalidNewIngredient) {
+      this.saveMessage.set('Verifica as quantidades e unidades dos ingredientes.');
+      return;
+    }
+
+    const existingIds = this.ingredients.map((item) => item.ingredientId);
+
+    if (new Set(existingIds).size !== existingIds.length) {
+      this.saveMessage.set('Existem ingredientes repetidos na receita.');
       return;
     }
 
@@ -202,8 +301,18 @@ export class CreateRecipe implements OnInit {
       durationInMinutes: this.durationInMinutes,
       difficulty: this.difficulty,
       category: this.category,
-      ingredients: this.ingredients,
-      newIngredients: this.newIngredients,
+
+      ingredients: this.ingredients.map((item) => ({
+        ingredientId: item.ingredientId,
+        quantity: item.quantity,
+        unit: item.unit,
+      })),
+
+      newIngredients: this.newIngredients.map((item) => ({
+        name: item.name.trim(),
+        quantity: item.quantity,
+        unit: item.unit,
+      })),
     };
 
     const headers = new HttpHeaders({
@@ -211,25 +320,33 @@ export class CreateRecipe implements OnInit {
     });
 
     this.isSaving.set(true);
-    this.saveMessage.set('');
 
-    this.http.post(this.recipesUrl, recipe, { headers }).subscribe({
-      next: () => {
-        this.isSaving.set(false);
-        this.saveMessage.set(
-          'Receita guardada como rascunho! ' +
-            'Os novos ingredientes ficaram pendentes de aprovação.',
-        );
+    this.http.post<CreatedRecipe>(this.recipesUrl, recipe, { headers }).subscribe({
+      next: (createdRecipe) => {
+        if (this.selectedImage) {
+          this.recipeService
+            .uploadRecipeImage(createdRecipe.id, this.selectedImage, token)
+            .subscribe({
+              next: () => {
+                this.finishSaving(
+                  'Receita e fotografia guardadas com sucesso! A receita ficou em rascunho.',
+                );
+              },
+              error: (error) => {
+                console.error('Erro ao carregar fotografia:', error);
 
-        this.ingredients = [];
-        this.newIngredients = [];
+                this.isSaving.set(false);
 
-        this.title = '';
-        this.description = '';
-        this.instructions = '';
-        this.durationInMinutes = 30;
-        this.difficulty = 0;
-        this.category = 0;
+                this.saveMessage.set(
+                  `A receita foi guardada como rascunho (ID ${createdRecipe.id}), ` +
+                    'mas não foi possível carregar a fotografia. ' +
+                    'Podes adicioná-la mais tarde na edição da receita.',
+                );
+              },
+            });
+        } else {
+          this.finishSaving('Receita guardada como rascunho com sucesso!');
+        }
       },
       error: (error) => {
         this.isSaving.set(false);
@@ -241,5 +358,30 @@ export class CreateRecipe implements OnInit {
         );
       },
     });
+  }
+
+  private finishSaving(message: string): void {
+    this.isSaving.set(false);
+    this.saveMessage.set(message);
+
+    this.ingredients = [];
+    this.newIngredients = [];
+
+    this.title = '';
+    this.description = '';
+    this.instructions = '';
+    this.durationInMinutes = 30;
+    this.difficulty = 0;
+    this.category = 0;
+
+    this.newIngredientId = 0;
+    this.newQuantity = 100;
+    this.newUnit = 'g';
+
+    this.suggestedName = '';
+    this.suggestedQuantity = 100;
+    this.suggestedUnit = 'g';
+
+    this.clearImage();
   }
 }

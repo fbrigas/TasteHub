@@ -1,90 +1,443 @@
-<main>
-  <h2>✏️ Editar receita</h2>
+<main class="edit-recipe-page">
+  <header class="page-header">
+    <h2>✏️ Editar receita</h2>
+    <p>Atualiza os detalhes, ingredientes e fotografia da tua receita.</p>
+  </header>
 
   @if (isLoading()) {
     <p>A carregar receita...</p>
-  } @else if (errorMessage()) {
-    <p class="error-message">{{ errorMessage() }}</p>
+  } @else if (loadError()) {
+    <p class="error-message">{{ loadError() }}</p>
     <button type="button" (click)="cancel()">Voltar às minhas receitas</button>
   } @else {
     <form (ngSubmit)="saveRecipe()">
-      <div>
-        <label for="title">Título da receita:</label>
-        <input
-          id="title"
-          name="title"
-          type="text"
-          [(ngModel)]="title"
-          minlength="3"
-          maxlength="100"
-          required
-        />
-      </div>
+      <!-- INFORMAÇÕES GERAIS -->
+      <section class="form-section">
+        <h3>📝 Informações gerais</h3>
 
-      <div>
-        <label for="description">Descrição:</label>
-        <textarea
-          id="description"
-          name="description"
-          [(ngModel)]="description"
-          maxlength="2000"
-          required
-        ></textarea>
-      </div>
+        <div class="form-field">
+          <label for="title">Título da receita</label>
+          <input
+            id="title"
+            name="title"
+            type="text"
+            [(ngModel)]="title"
+            minlength="3"
+            maxlength="100"
+            required
+            [disabled]="isSaving()"
+          />
+        </div>
 
-      <div>
-        <label for="instructions">Instruções:</label>
-        <textarea
-          id="instructions"
-          name="instructions"
-          [(ngModel)]="instructions"
-          required
-        ></textarea>
-      </div>
+        <div class="form-field">
+          <label for="description">Descrição</label>
+          <textarea
+            id="description"
+            name="description"
+            [(ngModel)]="description"
+            maxlength="2000"
+            rows="3"
+            required
+            [disabled]="isSaving()"
+          ></textarea>
+        </div>
 
-      <div>
-        <label for="duration">Tempo de preparação (minutos):</label>
-        <input
-          id="duration"
-          name="duration"
-          type="number"
-          [(ngModel)]="durationInMinutes"
-          min="1"
-          max="1440"
-          required
-        />
-      </div>
+        <div class="form-field">
+          <label for="instructions">Instruções de preparação</label>
+          <textarea
+            id="instructions"
+            name="instructions"
+            [(ngModel)]="instructions"
+            rows="7"
+            required
+            [disabled]="isSaving()"
+          ></textarea>
+        </div>
 
-      <div>
-        <label for="difficulty">Dificuldade:</label>
-        <select id="difficulty" name="difficulty" [(ngModel)]="difficulty">
-          <option [ngValue]="0">Fácil</option>
-          <option [ngValue]="1">Médio</option>
-          <option [ngValue]="2">Difícil</option>
-        </select>
-      </div>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="duration">Tempo de preparação (minutos)</label>
+            <input
+              id="duration"
+              name="duration"
+              type="number"
+              [(ngModel)]="durationInMinutes"
+              min="1"
+              max="1440"
+              required
+              [disabled]="isSaving()"
+            />
+          </div>
 
-      <div>
-        <label for="category">Categoria:</label>
-        <select id="category" name="category" [(ngModel)]="category">
-          <option [ngValue]="0">Entrada</option>
-          <option [ngValue]="1">Prato principal</option>
-          <option [ngValue]="2">Sobremesa</option>
-          <option [ngValue]="3">Sopa</option>
-          <option [ngValue]="4">Bebida</option>
-          <option [ngValue]="5">Lanche</option>
-        </select>
-      </div>
+          <div class="form-field">
+            <label for="difficulty">Dificuldade</label>
+            <select
+              id="difficulty"
+              name="difficulty"
+              [(ngModel)]="difficulty"
+              [disabled]="isSaving()"
+            >
+              <option [ngValue]="0">Fácil</option>
+              <option [ngValue]="1">Médio</option>
+              <option [ngValue]="2">Difícil</option>
+            </select>
+          </div>
 
-      @if (successMessage()) {
-        <p>{{ successMessage() }}</p>
+          <div class="form-field">
+            <label for="category">Categoria</label>
+            <select id="category" name="category" [(ngModel)]="category" [disabled]="isSaving()">
+              <option [ngValue]="0">Entrada</option>
+              <option [ngValue]="1">Prato principal</option>
+              <option [ngValue]="2">Sobremesa</option>
+              <option [ngValue]="3">Sopa</option>
+              <option [ngValue]="4">Bebida</option>
+              <option [ngValue]="5">Lanche</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <!-- INGREDIENTES ATUAIS -->
+      <section class="form-section ingredients-section">
+        <h3>🥕 Ingredientes da receita</h3>
+        <p>Altera as quantidades e unidades, remove ingredientes ou adiciona outros à receita.</p>
+
+        @if (ingredients.length > 0) {
+          <div class="ingredients-list">
+            @for (ingredient of ingredients; track ingredient.ingredientId; let i = $index) {
+              <div class="ingredient-item">
+                <div class="ingredient-name">
+                  <strong>{{ ingredient.name }}</strong>
+                </div>
+
+                <div class="ingredient-fields">
+                  <div class="form-field">
+                    <label [for]="'quantity-' + i"> Quantidade </label>
+                    <input
+                      [id]="'quantity-' + i"
+                      [name]="'quantity-' + i"
+                      type="number"
+                      min="0.001"
+                      max="999999"
+                      step="0.001"
+                      [(ngModel)]="ingredient.quantity"
+                      required
+                      [disabled]="isSaving()"
+                    />
+                  </div>
+
+                  <div class="form-field">
+                    <label [for]="'unit-' + i"> Unidade de medida </label>
+
+                    <select
+                      [id]="'unit-' + i"
+                      [name]="'unit-' + i"
+                      [(ngModel)]="ingredient.unit"
+                      required
+                      [disabled]="isSaving()"
+                    >
+                      <option value="" disabled>Seleciona uma unidade</option>
+
+                      @if (ingredient.unit && !isKnownUnit(ingredient.unit)) {
+                        <option [value]="ingredient.unit">
+                          {{ ingredient.unit }} (unidade antiga)
+                        </option>
+                      }
+
+                      @for (unit of measurementUnits; track unit.value) {
+                        <option [value]="unit.value">
+                          {{ unit.label }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="remove-button"
+                    (click)="removeIngredient(i)"
+                    [disabled]="isSaving()"
+                    [attr.aria-label]="'Remover ' + ingredient.name"
+                  >
+                    ✕ Remover
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p>Ainda não existem ingredientes nesta lista.</p>
+        }
+
+        <!-- ADICIONAR INGREDIENTE EXISTENTE -->
+        <div class="add-ingredient-section">
+          <h4>Adicionar ingrediente existente</h4>
+
+          <div class="form-row">
+            <div class="form-field">
+              <label for="selectedIngredient">Ingrediente</label>
+
+              <select
+                id="selectedIngredient"
+                name="selectedIngredient"
+                [(ngModel)]="selectedIngredientId"
+                [disabled]="isSaving()"
+              >
+                <option [ngValue]="0">Seleciona um ingrediente</option>
+
+                @for (ingredient of availableIngredients; track ingredient.id) {
+                  <option [ngValue]="ingredient.id">
+                    {{ ingredient.name }}
+                  </option>
+                }
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="selectedQuantity">Quantidade</label>
+
+              <input
+                id="selectedQuantity"
+                name="selectedQuantity"
+                type="number"
+                min="0.001"
+                max="999999"
+                step="0.001"
+                [(ngModel)]="selectedQuantity"
+                [disabled]="isSaving()"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="selectedUnit"> Unidade de medida </label>
+
+              <select
+                id="selectedUnit"
+                name="selectedUnit"
+                [(ngModel)]="selectedUnit"
+                [disabled]="isSaving()"
+              >
+                <option value="" disabled>Seleciona uma unidade</option>
+
+                @for (unit of measurementUnits; track unit.value) {
+                  <option [value]="unit.value">
+                    {{ unit.label }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="addIngredient()"
+            [disabled]="isSaving()"
+          >
+            + Adicionar ingrediente
+          </button>
+        </div>
+      </section>
+
+      <!-- SUGESTÕES DE INGREDIENTES -->
+      <section class="form-section">
+        <h3>🌱 Sugerir novos ingredientes</h3>
+
+        <p>
+          Se o ingrediente não existir na lista, podes sugeri-lo. Ficará pendente de aprovação pelo
+          administrador.
+        </p>
+
+        @if (newIngredients.length > 0) {
+          <div class="ingredients-list">
+            @for (ingredient of newIngredients; track $index; let i = $index) {
+              <div class="ingredient-item">
+                <div class="ingredient-name">
+                  <strong>{{ ingredient.name }}</strong>
+                  <span class="pending-label"> Pendente de aprovação </span>
+                </div>
+
+                <div class="ingredient-fields">
+                  <div class="form-field">
+                    <label [for]="'new-quantity-' + i"> Quantidade </label>
+
+                    <input
+                      [id]="'new-quantity-' + i"
+                      [name]="'new-quantity-' + i"
+                      type="number"
+                      min="0.001"
+                      max="999999"
+                      step="0.001"
+                      [(ngModel)]="ingredient.quantity"
+                      required
+                      [disabled]="isSaving()"
+                    />
+                  </div>
+
+                  <div class="form-field">
+                    <label [for]="'new-unit-' + i"> Unidade de medida </label>
+
+                    <select
+                      [id]="'new-unit-' + i"
+                      [name]="'new-unit-' + i"
+                      [(ngModel)]="ingredient.unit"
+                      required
+                      [disabled]="isSaving()"
+                    >
+                      <option value="" disabled>Seleciona uma unidade</option>
+
+                      @for (unit of measurementUnits; track unit.value) {
+                        <option [value]="unit.value">
+                          {{ unit.label }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="remove-button"
+                    (click)="removeNewIngredient(i)"
+                    [disabled]="isSaving()"
+                  >
+                    ✕ Remover
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <div class="add-ingredient-section">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="suggestedName"> Nome do novo ingrediente </label>
+
+              <input
+                id="suggestedName"
+                name="suggestedName"
+                type="text"
+                minlength="2"
+                maxlength="100"
+                [(ngModel)]="suggestedName"
+                [disabled]="isSaving()"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="suggestedQuantity"> Quantidade </label>
+
+              <input
+                id="suggestedQuantity"
+                name="suggestedQuantity"
+                type="number"
+                min="0.001"
+                max="999999"
+                step="0.001"
+                [(ngModel)]="suggestedQuantity"
+                [disabled]="isSaving()"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="suggestedUnit"> Unidade de medida </label>
+
+              <select
+                id="suggestedUnit"
+                name="suggestedUnit"
+                [(ngModel)]="suggestedUnit"
+                [disabled]="isSaving()"
+              >
+                <option value="" disabled>Seleciona uma unidade</option>
+
+                @for (unit of measurementUnits; track unit.value) {
+                  <option [value]="unit.value">
+                    {{ unit.label }}
+                  </option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="addNewIngredient()"
+            [disabled]="isSaving()"
+          >
+            + Sugerir ingrediente
+          </button>
+        </div>
+      </section>
+
+      <!-- FOTOGRAFIA -->
+      <section class="form-section recipe-image-section">
+        <h3>📷 Fotografia da receita</h3>
+
+        @if (imagePreview) {
+          <p>Nova fotografia:</p>
+
+          <img
+            class="recipe-image-preview"
+            [src]="imagePreview"
+            alt="Pré-visualização da nova fotografia"
+          />
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="clearImage()"
+            [disabled]="isSaving()"
+          >
+            Remover nova fotografia
+          </button>
+        } @else if (currentImageUrl) {
+          <p>Fotografia atual:</p>
+
+          <img
+            class="recipe-image-preview"
+            [src]="getImageUrl(currentImageUrl)"
+            alt="Fotografia atual da receita"
+          />
+        } @else {
+          <p>Esta receita ainda não tem fotografia.</p>
+        }
+
+        <div class="form-field">
+          <label for="recipeImage"> Selecionar nova fotografia </label>
+
+          <input
+            id="recipeImage"
+            name="recipeImage"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            (change)="onImageSelected($event)"
+            [disabled]="isSaving()"
+          />
+
+          <small> Formatos permitidos: JPG, PNG ou WebP. Tamanho máximo: 5 MB. </small>
+        </div>
+      </section>
+
+      <!-- MENSAGENS -->
+      @if (saveError()) {
+        <p class="error-message" role="alert">❌ {{ saveError() }}</p>
       }
 
-      <button type="submit" [disabled]="isSaving()">
-        {{ isSaving() ? 'A guardar...' : '💾 Guardar alterações' }}
-      </button>
+      @if (successMessage()) {
+        <p class="success-message" role="status">✅ {{ successMessage() }}</p>
+      }
 
-      <button type="button" (click)="cancel()">Cancelar</button>
+      <!-- AÇÕES -->
+      <div class="form-actions">
+        <button type="submit" class="save-button" [disabled]="isSaving()">
+          {{ isSaving() ? 'A guardar...' : '💾 Guardar alterações' }}
+        </button>
+
+        <button type="button" class="secondary-button" (click)="cancel()" [disabled]="isSaving()">
+          Cancelar
+        </button>
+      </div>
     </form>
   }
 </main>

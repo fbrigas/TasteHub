@@ -13,6 +13,7 @@ interface Recipe {
   category: number;
   status: number;
   userId: number;
+  imageUrl?: string | null;
 }
 
 @Component({
@@ -25,7 +26,8 @@ export class MyRecipes implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
 
-  private apiUrl = 'http://localhost:5199/api/recipes';
+  private readonly apiBaseUrl = 'http://localhost:5199';
+  private readonly apiUrl = `${this.apiBaseUrl}/api/recipes`;
 
   recipes = signal<Recipe[]>([]);
   isLoading = signal(true);
@@ -47,6 +49,48 @@ export class MyRecipes implements OnInit {
     return new HttpHeaders({
       Authorization: `Bearer ${token}`,
     });
+  }
+
+  // Converte os caminhos das imagens em URLs válidos
+  getImageUrl(imageUrl: string | null | undefined): string {
+    if (!imageUrl?.trim()) {
+      return '';
+    }
+
+    const url = imageUrl.trim();
+
+    // Compatibilidade com caminhos antigos das receitas
+    if (url.startsWith('/images/recipes/')) {
+      const fileName = url.substring('/images/recipes/'.length);
+
+      return `${this.apiBaseUrl}/uploads/recipes/${fileName}`;
+    }
+
+    // Fotografias guardadas no backend
+    if (url.startsWith('/uploads/')) {
+      return `${this.apiBaseUrl}${url}`;
+    }
+
+    // Outros caminhos relativos à raiz do backend
+    if (url.startsWith('/')) {
+      return `${this.apiBaseUrl}${url}`;
+    }
+
+    // URLs completas
+    return url;
+  }
+
+  getCategoryName(category: number): string {
+    const categories: Record<number, string> = {
+      0: 'Entrada',
+      1: 'Prato principal',
+      2: 'Sobremesa',
+      3: 'Sopa',
+      4: 'Bebida',
+      5: 'Lanche',
+    };
+
+    return categories[category] ?? 'Outra categoria';
   }
 
   loadRecipes(): void {
@@ -78,7 +122,7 @@ export class MyRecipes implements OnInit {
       case 0:
         return 'Rascunho';
       case 1:
-        return 'Pendente de aprovação';
+        return 'Pendente';
       case 2:
         return 'Aprovada';
       case 3:

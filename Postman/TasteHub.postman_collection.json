@@ -1,0 +1,1079 @@
+{
+  "info": {
+    "_postman_id": "c8ab81ee-9063-4d89-9a3b-7d3e8928fe59",
+    "name": "TasteHub API",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60680038",
+    "_collection_link": "https://go.postman.co/collection/60680038-c8ab81ee-9063-4d89-9a3b-7d3e8928fe59?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01 - Autenticação",
+      "item": [
+        {
+          "name": "POST - Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Login - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Login - Devolve token JWT\", function () {",
+                  "    const resposta = pm.response.json();",
+                  "",
+                  "    pm.expect(resposta.token).to.be.a(\"string\");",
+                  "    pm.expect(resposta.token.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Login - Utilizador normal\", function () {",
+                  "    const resposta = pm.response.json();",
+                  "",
+                  "    pm.expect(resposta.user.role).to.eql(\"User\");",
+                  "});",
+                  "",
+                  "// Guardar o token para os próximos pedidos.",
+                  "// Não é necessário copiá-lo manualmente.",
+                  "if (pm.response.code === 200) {",
+                  "    const resposta = pm.response.json();",
+                  "    pm.collectionVariables.set(\"userToken\", resposta.token);",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{userEmail}}\",\r\n  \"password\": \"{{userPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/users/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "users",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Login Copy Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Login Admin - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Login Admin - Devolve token JWT\", function () {",
+                  "    const resposta = pm.response.json();",
+                  "    pm.expect(resposta.token).to.be.a(\"string\");",
+                  "    pm.expect(resposta.token.length).to.be.greaterThan(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Login Admin - Função Admin\", function () {",
+                  "    const resposta = pm.response.json();",
+                  "    pm.expect(resposta.user.role).to.eql(\"Admin\");",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const resposta = pm.response.json();",
+                  "",
+                  "    if (resposta.user.role === \"Admin\") {",
+                  "        pm.collectionVariables.set(\"adminToken\", resposta.token);",
+                  "    }",
+                  "}",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{adminEmail}}\",\r\n  \"password\": \"{{adminPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/users/login",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "users",
+                "login"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02 - CRUD Receitas",
+      "item": [
+        {
+          "name": "POST - Criar receita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Criar receita - HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Criar receita - Título correto\", function () {",
+                  "    const receita = pm.response.json();",
+                  "    pm.expect(receita.title).to.eql(\"Receita de Teste Postman\");",
+                  "});",
+                  "",
+                  "pm.test(\"Criar receita - Estado Draft\", function () {",
+                  "    const receita = pm.response.json();",
+                  "    pm.expect(receita.status).to.eql(0);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    // Guardar o ID da receita criada.",
+                  "    pm.collectionVariables.set(\"recipeId\", receita.id);",
+                  "",
+                  "    // Guardar o ID do ingrediente associado.",
+                  "    if (receita.ingredients && receita.ingredients.length > 0) {",
+                  "        pm.collectionVariables.set(",
+                  "            \"crudIngredientId\",",
+                  "            receita.ingredients[0].ingredientId",
+                  "        );",
+                  "    }",
+                  "}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "const nomeIngrediente = \"Ingrediente CRUD \" + Date.now();",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"crudIngredientName\",",
+                  "    nomeIngrediente",
+                  ");",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"title\": \"Receita de Teste Postman\",\r\n  \"description\": \"Receita criada para testar a API TasteHub.\",\r\n  \"instructions\": \"Misturar os ingredientes e cozinhar durante 15 minutos.\",\r\n  \"durationInMinutes\": 15,\r\n  \"difficulty\": 0,\r\n  \"category\": 0,\r\n  \"ingredients\": [],\r\n  \"newIngredients\": [\r\n    {\r\n      \"name\": \"{{crudIngredientName}}\",\r\n      \"quantity\": 200,\r\n      \"unit\": \"g\"\r\n    }\r\n  ]\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/recipes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "PUT - Editar receita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Editar receita - HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Editar receita - Resposta sem conteúdo\", function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Editar receita - Tempo de resposta inferior a 2 segundos\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(2000);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"title\": \"Receita de Teste Postman Editada\",\r\n  \"description\": \"Receita atualizada através do Postman para testar o método PUT.\",\r\n  \"instructions\": \"Misturar a farinha com os restantes ingredientes e cozinhar durante 20 minutos.\",\r\n  \"durationInMinutes\": 20,\r\n  \"difficulty\": 0,\r\n  \"category\": 0,\r\n  \"ingredients\": [\r\n    {\r\n      \"ingredientId\": {{crudIngredientId}},\r\n      \"quantity\": 250,\r\n      \"unit\": \"g\"\r\n    }\r\n  ],\r\n  \"newIngredients\": []\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{recipeId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Consultar receita por ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Consultar receita - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Consultar receita - ID correto\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.id).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"recipeId\"))",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Consultar receita - Título atualizado\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.title).to.eql(",
+                  "        \"Receita de Teste Postman Editada\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Consultar receita - Duração atualizada\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.durationInMinutes).to.eql(20);",
+                  "});",
+                  "",
+                  "pm.test(\"Consultar receita - Quantidade atualizada\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.ingredients).to.be.an(\"array\");",
+                  "    pm.expect(receita.ingredients.length).to.be.greaterThan(0);",
+                  "",
+                  "    const nomeIngrediente = pm.collectionVariables.get(",
+                  "        \"crudIngredientName\"",
+                  "    );",
+                  "",
+                  "    const ingrediente = receita.ingredients.find(",
+                  "        i => i.name === nomeIngrediente",
+                  "    );",
+                  "",
+                  "    pm.expect(",
+                  "        ingrediente,",
+                  "        \"Ingrediente criado no POST\"",
+                  "    ).to.exist;",
+                  "",
+                  "    pm.expect(ingrediente.quantity).to.eql(250);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{recipeId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE - Eliminar receita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Eliminar receita - HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Eliminar receita - Resposta sem conteúdo\", function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{recipeId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Confirmar receita eliminada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Receita eliminada - HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Receita eliminada - Não devolve HTTP 200\", function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(200);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{recipeId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{recipeId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Listar receitas",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"GET receitas - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"GET receitas - Devolve uma lista\", function () {",
+                  "    const receitas = pm.response.json();",
+                  "",
+                  "    pm.expect(receitas).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"GET receitas - Apenas receitas aprovadas\", function () {",
+                  "    const receitas = pm.response.json();",
+                  "",
+                  "    receitas.forEach(function (receita) {",
+                  "        pm.expect(receita.status).to.eql(2);",
+                  "    });",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03 - Aprovação e Permissões",
+      "item": [
+        {
+          "name": "POST - Criar receita sem autenticação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Sem autenticação - HTTP 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Sem autenticação - Acesso recusado\", function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(201);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"email\": \"{{userEmail}}\",\r\n  \"password\": \"{{userPassword}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/recipes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Criar receita para aprovação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Criar receita - HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Criar receita - Título correto\", function () {",
+                  "    const receita = pm.response.json();",
+                  "    pm.expect(receita.title).to.eql(\"Receita para Aprovação Postman\");",
+                  "});",
+                  "",
+                  "pm.test(\"Criar receita - Estado Draft\", function () {",
+                  "    const receita = pm.response.json();",
+                  "    pm.expect(receita.status).to.eql(0);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"approvalRecipeId\",",
+                  "        receita.id",
+                  "    );",
+                  "}",
+                  ""
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "const nomeIngrediente = \"Ingrediente Teste \" + Date.now();",
+                  "",
+                  "pm.collectionVariables.set(",
+                  "    \"approvalIngredientName\",",
+                  "    nomeIngrediente",
+                  ");",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "\r\n{\r\n  \"title\": \"Receita para Aprovação Postman\",\r\n  \"description\": \"Receita criada para testar a aprovação pelo administrador.\",\r\n  \"instructions\": \"Misturar os ingredientes e cozinhar durante 15 minutos.\",\r\n  \"durationInMinutes\": 15,\r\n  \"difficulty\": 0,\r\n  \"category\": 0,\r\n  \"ingredients\": [],\r\n  \"newIngredients\": [\r\n    {\r\n      \"name\": \"{{approvalIngredientName}}\",\r\n      \"quantity\": 200,\r\n      \"unit\": \"g\"\r\n    }\r\n  ]\r\n}\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:5199/api/recipes",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Submeter receita para aprovação",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Submeter receita - HTTP 200 ou 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});",
+                  "",
+                  "pm.test(\"Submeter receita - Pedido aceite\", function () {",
+                  "    pm.expect(pm.response.code).to.be.below(300);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{approvalRecipeId}}/submit",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{approvalRecipeId}}",
+                "submit"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Aprovar receita sem permissão",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Aprovar receita sem permissão - HTTP 403\", function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Aprovar receita sem permissão - Acesso recusado\", function () {",
+                  "    pm.expect(pm.response.code).to.not.eql(200);",
+                  "    pm.expect(pm.response.code).to.not.eql(204);",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{approvalRecipeId}}/approve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{approvalRecipeId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Ingredientes pendentes (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Ingredientes pendentes - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Ingredientes pendentes - Devolve uma lista\", function () {",
+                  "    const ingredientes = pm.response.json();",
+                  "",
+                  "    pm.expect(ingredientes).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Ingredientes pendentes - Contém o ingrediente criado\", function () {",
+                  "    const ingredientes = pm.response.json();",
+                  "",
+                  "    const nomeEsperado = pm.collectionVariables.get(",
+                  "        \"approvalIngredientName\"",
+                  "    );",
+                  "",
+                  "    const ingrediente = ingredientes.find(",
+                  "        i => i.name === nomeEsperado",
+                  "    );",
+                  "",
+                  "    pm.expect(ingrediente).to.exist;",
+                  "    pm.expect(ingrediente.id).to.be.a(\"number\");",
+                  "",
+                  "    // Guardar o ID do ingrediente para aprovação.",
+                  "    pm.collectionVariables.set(",
+                  "        \"ingredientId\",",
+                  "        ingrediente.id",
+                  "    );",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/ingredients/pending",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "ingredients",
+                "pending"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Aprovar ingrediente (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Aprovar ingrediente - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Aprovar ingrediente - Mensagem de sucesso\", function () {",
+                  "    const resposta = pm.response.json();",
+                  "",
+                  "    pm.expect(resposta.message).to.eql(",
+                  "        \"Ingrediente aprovado com sucesso.\"",
+                  "    );",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/ingredients/{{ingredientId}}/approve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "ingredients",
+                "{{ingredientId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST - Aprovar receita como Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Aprovar receita - HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Aprovar receita - Resposta sem conteúdo\", function () {",
+                  "    pm.expect(pm.response.text()).to.be.empty;",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{approvalRecipeId}}/approve",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{approvalRecipeId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET - Consultar receita aprovada (Público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "pm.test(\"Receita pública - HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Receita pública - Estado Approved\", function () {",
+                  "    const receita = pm.response.json();",
+                  "    pm.expect(receita.status).to.eql(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Receita pública - ID correto\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.id).to.eql(",
+                  "        Number(pm.collectionVariables.get(\"approvalRecipeId\"))",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Receita pública - Título correto\", function () {",
+                  "    const receita = pm.response.json();",
+                  "",
+                  "    pm.expect(receita.title).to.eql(",
+                  "        \"Receita para Aprovação Postman\"",
+                  "    );",
+                  "});",
+                  ""
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5199/api/recipes/{{approvalRecipeId}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5199",
+              "path": [
+                "api",
+                "recipes",
+                "{{approvalRecipeId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "userToken",
+      "secret": true
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "recipeId",
+      "value": ""
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "secret": true
+    },
+    {
+      "key": "ingredientId",
+      "value": ""
+    },
+    {
+      "key": "crudIngredientName",
+      "value": ""
+    },
+    {
+      "key": "crudIngredientId",
+      "value": ""
+    },
+    {
+      "key": "approvalIngredientName",
+      "value": ""
+    },
+    {
+      "key": "approvalRecipeId",
+      "value": ""
+    }
+  ]
+}

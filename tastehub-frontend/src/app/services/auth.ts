@@ -3,7 +3,6 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-// Resposta da API após o login
 export interface LoginResponse {
   token: string;
   user: {
@@ -14,7 +13,6 @@ export interface LoginResponse {
   };
 }
 
-// Resposta da API após o registo
 export interface RegisterResponse {
   id: number;
   name: string;
@@ -29,9 +27,28 @@ export class AuthService {
   private http = inject(HttpClient);
   private apiUrl = 'http://localhost:5199/api/users';
 
-  // Dados da sessão
-  private token: string | null = null;
-  private currentUser = signal<LoginResponse['user'] | null>(null);
+  // Recuperar a sessão guardada ao iniciar a aplicação
+  private token: string | null =
+    sessionStorage.getItem('tastehub_token');
+
+  private currentUser = signal<LoginResponse['user'] | null>(
+    this.loadUser()
+  );
+
+  private loadUser(): LoginResponse['user'] | null {
+    const savedUser = sessionStorage.getItem('tastehub_user');
+
+    if (!savedUser) {
+      return null;
+    }
+
+    try {
+      return JSON.parse(savedUser) as LoginResponse['user'];
+    } catch {
+      sessionStorage.removeItem('tastehub_user');
+      return null;
+    }
+  }
 
   // Login do utilizador
   login(email: string, password: string): Observable<LoginResponse> {
@@ -42,7 +59,11 @@ export class AuthService {
   }
 
   // Registo de um novo utilizador
-  register(name: string, email: string, password: string): Observable<RegisterResponse> {
+  register(
+    name: string,
+    email: string,
+    password: string
+  ): Observable<RegisterResponse> {
     return this.http.post<RegisterResponse>(
       `${this.apiUrl}/register`,
       { name, email, password }
@@ -52,6 +73,7 @@ export class AuthService {
   // Guardar o token JWT
   setToken(token: string): void {
     this.token = token;
+    sessionStorage.setItem('tastehub_token', token);
   }
 
   // Obter o token JWT
@@ -62,6 +84,11 @@ export class AuthService {
   // Guardar os dados do utilizador
   setUser(user: LoginResponse['user']): void {
     this.currentUser.set(user);
+
+    sessionStorage.setItem(
+      'tastehub_user',
+      JSON.stringify(user)
+    );
   }
 
   // Obter os dados do utilizador
@@ -73,5 +100,8 @@ export class AuthService {
   logout(): void {
     this.token = null;
     this.currentUser.set(null);
+
+    sessionStorage.removeItem('tastehub_token');
+    sessionStorage.removeItem('tastehub_user');
   }
 }

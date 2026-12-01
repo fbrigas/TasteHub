@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using TasteHub.Data;
 using TasteHub.Entities;
@@ -18,7 +17,8 @@ public class RecipeService
     {
         return _context.Recipes
             .Include(r => r.Ingredients)
-            .ThenInclude(ri => ri.Ingredient);
+                .ThenInclude(ri => ri.Ingredient)
+            .Include(r => r.Ratings);
     }
 
     public List<Recipe> GetAllRecipes()
@@ -46,28 +46,55 @@ public class RecipeService
             .FirstOrDefault(r => r.Id == id);
     }
 
-    public void AddRecipe(Recipe recipe)
+    // Deve corresponder aos valores de MEASUREMENT_UNITS no Angular.
+    private static readonly HashSet<string> AllowedUnits = new(
+        StringComparer.Ordinal)
     {
-        if (string.IsNullOrWhiteSpace(recipe.Title))
+        "g", "kg", "mg", "ml", "L", "unidade(s)", "dúzia",
+        "colher de chá", "colher de sopa", "chávena", "pitada",
+        "fatia(s)", "dente(s)"
+    };
+
+    private static void ValidateQuantityAndUnit(
+        RecipeIngredient item)
+    {
+        if (item.Quantity < 0.001m || item.Quantity > 999999m)
         {
             throw new ArgumentException(
-                "O título da receita é obrigatório.");
+                "A quantidade deve estar entre 0,001 e 999999.");
         }
 
-        if (recipe.DurationInMinutes <= 0)
+        if (string.IsNullOrWhiteSpace(item.Unit))
         {
             throw new ArgumentException(
-                "A duração deve ser superior a zero.");
+                "Seleciona uma unidade de medida.");
         }
 
-        if (recipe.Ingredients == null ||
-            recipe.Ingredients.Count == 0)
+        string unit = item.Unit.Trim();
+
+        if (!AllowedUnits.Contains(unit))
+        {
+            throw new ArgumentException(
+                $"A unidade de medida '{unit}' não é permitida. " +
+                "Seleciona uma das unidades disponíveis na lista.");
+        }
+
+        item.Unit = unit;
+    }
+
+    private void ValidateIngredients(
+        List<RecipeIngredient> ingredients,
+        HashSet<int>? allowedPendingIds = null)
+    {
+        if (ingredients.Count == 0)
         {
             throw new ArgumentException(
                 "Adiciona pelo menos um ingrediente.");
         }
 
-        var existingIds = recipe.Ingredients
+        allowedPendingIds ??= new HashSet<int>();
+
+        var existingIds = ingredients
             .Where(ri => ri.IngredientId > 0)
             .Select(ri => ri.IngredientId)
             .ToList();
@@ -81,20 +108,13 @@ public class RecipeService
         var newNames = new HashSet<string>(
             StringComparer.OrdinalIgnoreCase);
 
-        foreach (var item in recipe.Ingredients)
+        foreach (var item in ingredients)
         {
-            if (item.Quantity <= 0 ||
-                string.IsNullOrWhiteSpace(item.Unit))
-            {
-                throw new ArgumentException(
-                    "Todos os ingredientes precisam de quantidade e unidade.");
-            }
-
-            item.Unit = item.Unit.Trim();
+            ValidateQuantityAndUnit(item);
 
             if (item.IngredientId > 0)
             {
-                var existing = _context.Ingredients
+                Ingredient? existing = _context.Ingredients
                     .FirstOrDefault(i =>
                         i.Id == item.IngredientId);
 
@@ -104,10 +124,17 @@ public class RecipeService
                         $"O ingrediente com ID {item.IngredientId} não existe.");
                 }
 
-                if (existing.Status != IngredientStatus.Approved)
+                bool isApproved =
+                    existing.Status == IngredientStatus.Approved;
+
+                bool isOwnPending =
+                    existing.Status == IngredientStatus.Pending &&
+                    allowedPendingIds.Contains(existing.Id);
+
+                if (!isApproved && !isOwnPending)
                 {
                     throw new ArgumentException(
-                        $"O ingrediente '{existing.Name}' não está aprovado.");
+                        $"O ingrediente '{existing.Name}' não pode ser utilizado.");
                 }
             }
             else
@@ -139,19 +166,43 @@ public class RecipeService
                 if (exists)
                 {
                     throw new ArgumentException(
-                        $"O ingrediente '{name}' já existe. Não podes sugeri-lo novamente.");
+                        $"O ingrediente '{name}' já existe. Seleciona-o na lista, se estiver aprovado.");
                 }
 
                 item.Ingredient.Name = name;
                 item.Ingredient.Status = IngredientStatus.Pending;
             }
         }
+    }
+
+    public void AddRecipe(Recipe recipe)
+    {
+        if (string.IsNullOrWhiteSpace(recipe.Title))
+        {
+            throw new ArgumentException(
+                "O título da receita é obrigatório.");
+        }
+
+        if (recipe.DurationInMinutes <= 0)
+        {
+            throw new ArgumentException(
+                "A duração deve ser superior a zero.");
+        }
+
+        if (recipe.Ingredients == null)
+        {
+            throw new ArgumentException(
+                "Adiciona pelo menos um ingrediente.");
+        }
+
+        ValidateIngredients(recipe.Ingredients);
 
         using var transaction = _context.Database.BeginTransaction();
 
         try
         {
             recipe.Status = RecipeStatus.Draft;
+            recipe.Title = recipe.Title.Trim();
 
             _context.Recipes.Add(recipe);
             _context.SaveChanges();
@@ -165,9 +216,17 @@ public class RecipeService
         }
     }
 
-    public void UpdateRecipe(int id, Recipe updatedRecipe)
+    public void UpdateRecipe(
+    int id,
+    Recipe updatedRecipe,
+    List<RecipeIngredient>? updatedIngredients = null,
+    bool isAdmin = false)
+
     {
-        Recipe? existingRecipe = _context.Recipes.Find(id);
+        Recipe? existingRecipe = _context.Recipes
+            .Include(r => r.Ingredients)
+                .ThenInclude(ri => ri.Ingredient)
+            .FirstOrDefault(r => r.Id == id);
 
         if (existingRecipe == null)
         {
@@ -175,7 +234,8 @@ public class RecipeService
                 "Receita não encontrada.");
         }
 
-        if (existingRecipe.Status != RecipeStatus.Draft &&
+        if (!isAdmin &&
+            existingRecipe.Status != RecipeStatus.Draft &&
             existingRecipe.Status != RecipeStatus.Rejected)
         {
             throw new InvalidOperationException(
@@ -194,16 +254,122 @@ public class RecipeService
                 "A duração deve ser superior a zero.");
         }
 
-        existingRecipe.Title = updatedRecipe.Title;
-        existingRecipe.Description = updatedRecipe.Description;
-        existingRecipe.Instructions = updatedRecipe.Instructions;
-        existingRecipe.DurationInMinutes =
-            updatedRecipe.DurationInMinutes;
-        existingRecipe.Difficulty = updatedRecipe.Difficulty;
-        existingRecipe.Category = updatedRecipe.Category;
+        if (updatedIngredients != null)
+        {
+            var allowedPendingIds = existingRecipe.Ingredients
+                .Where(ri =>
+                    ri.Ingredient.Status == IngredientStatus.Pending)
+                .Select(ri => ri.IngredientId)
+                .ToHashSet();
 
-        _context.SaveChanges();
+            ValidateIngredients(
+                updatedIngredients,
+                allowedPendingIds);
+        }
+
+        // Impedir ingredientes novos pendentes em receitas aprovadas
+        if (existingRecipe.Status == RecipeStatus.Approved &&
+            updatedIngredients != null)
+        {
+            bool hasNewIngredients = updatedIngredients.Any(
+                item => item.IngredientId <= 0);
+
+            if (hasNewIngredients)
+            {
+                throw new InvalidOperationException(
+                    "Não é possível adicionar ingredientes novos pendentes " +
+                    "a uma receita aprovada. Aprova primeiro os ingredientes.");
+            }
+        }
+
+        using var transaction = _context.Database.BeginTransaction();
+
+        try
+        {
+            existingRecipe.Title = updatedRecipe.Title.Trim();
+            existingRecipe.Description = updatedRecipe.Description;
+            existingRecipe.Instructions = updatedRecipe.Instructions;
+            existingRecipe.DurationInMinutes =
+                updatedRecipe.DurationInMinutes;
+            existingRecipe.Difficulty = updatedRecipe.Difficulty;
+            existingRecipe.Category = updatedRecipe.Category;
+
+            if (updatedIngredients != null)
+            {
+                var requestedIds = updatedIngredients
+                    .Where(ri => ri.IngredientId > 0)
+                    .Select(ri => ri.IngredientId)
+                    .ToHashSet();
+
+                // Remover apenas as associações que
+                // deixaram de fazer parte da receita.
+                var removedIngredients = existingRecipe.Ingredients
+                    .Where(ri =>
+                        !requestedIds.Contains(ri.IngredientId))
+                    .ToList();
+
+                _context.RecipeIngredients
+                    .RemoveRange(removedIngredients);
+
+                foreach (var item in updatedIngredients)
+                {
+                    if (item.IngredientId > 0)
+                    {
+                        RecipeIngredient? existingItem =
+                            existingRecipe.Ingredients
+                                .FirstOrDefault(ri =>
+                                    ri.IngredientId == item.IngredientId);
+
+                        if (existingItem != null)
+                        {
+                            // Atualizar a associação existente.
+                            existingItem.Quantity = item.Quantity;
+                            existingItem.Unit = item.Unit;
+                        }
+                        else
+                        {
+                            // Associar ingrediente aprovado
+                            // que ainda não pertence à receita.
+                            _context.RecipeIngredients.Add(
+                                new RecipeIngredient
+                                {
+                                    RecipeId = id,
+                                    IngredientId = item.IngredientId,
+                                    Quantity = item.Quantity,
+                                    Unit = item.Unit
+                                });
+                        }
+                    }
+                    else
+                    {
+                        // Criar uma sugestão pendente e
+                        // associá-la à receita.
+                        _context.RecipeIngredients.Add(
+                            new RecipeIngredient
+                            {
+                                RecipeId = id,
+                                Ingredient = new Ingredient
+                                {
+                                    Name = item.Ingredient!.Name.Trim(),
+                                    Status = IngredientStatus.Pending
+                                },
+                                Quantity = item.Quantity,
+                                Unit = item.Unit
+                            });
+                    }
+                }
+            }
+
+            _context.SaveChanges();
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
     }
+
 
     public void DeleteRecipe(int id)
     {
@@ -215,9 +381,46 @@ public class RecipeService
                 "Receita não encontrada.");
         }
 
-        _context.Recipes.Remove(recipe);
-        _context.SaveChanges();
+        using var transaction = _context.Database.BeginTransaction();
+
+        try
+        {
+            // Eliminar os comentários associados à receita.
+            _context.Comments.RemoveRange(
+                _context.Comments.Where(c => c.RecipeId == id)
+            );
+
+            // Eliminar os favoritos associados à receita.
+            _context.Favorites.RemoveRange(
+                _context.Favorites.Where(f => f.RecipeId == id)
+            );
+
+            // Eliminar as avaliações associadas à receita.
+            _context.Ratings.RemoveRange(
+                _context.Ratings.Where(r => r.RecipeId == id)
+            );
+
+            // Eliminar as associações entre a receita e os ingredientes.
+            // Os ingredientes propriamente ditos são preservados.
+            _context.RecipeIngredients.RemoveRange(
+                _context.RecipeIngredients.Where(ri => ri.RecipeId == id)
+            );
+
+            // Eliminar a receita.
+            _context.Recipes.Remove(recipe);
+
+            // Guardar todas as alterações.
+            _context.SaveChanges();
+
+            transaction.Commit();
+        }
+        catch
+        {
+            transaction.Rollback();
+            throw;
+        }
     }
+
 
     public void SubmitRecipe(int id)
     {
@@ -292,6 +495,32 @@ public class RecipeService
         }
 
         recipe.Status = RecipeStatus.Rejected;
+        _context.SaveChanges();
+    }
+
+    public void UpdateRecipeImage(
+        int id,
+        string imageUrl,
+        bool isAdmin = false)
+    {
+        Recipe? recipe = _context.Recipes.Find(id);
+
+        if (recipe == null)
+        {
+            throw new KeyNotFoundException(
+                "Receita não encontrada.");
+        }
+
+        if (!isAdmin &&
+            recipe.Status != RecipeStatus.Draft &&
+            recipe.Status != RecipeStatus.Rejected)
+        {
+            throw new InvalidOperationException(
+                "A fotografia só pode ser alterada em receitas em rascunho ou rejeitadas.");
+        }
+
+        recipe.ImageUrl = imageUrl;
+
         _context.SaveChanges();
     }
 }

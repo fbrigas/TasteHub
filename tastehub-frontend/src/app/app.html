@@ -1,42 +1,72 @@
-<header>
-  <h1>🍅 TasteHub</h1>
-  <p>Partilha e descobre receitas deliciosas!</p>
+<app-chef-cursor />
 
-  <nav>
-    <!-- Página inicial -->
-    <a routerLink="/">Início</a>
+<header class="site-header">
+  <div class="header-container">
+    <a class="brand" routerLink="/" aria-label="TasteHub - Início">
+      <span class="brand-icon">🍅</span>
+      <span class="brand-name">TasteHub</span>
+    </a>
 
-    @if (authService.getUser()) {
-      <!-- Criar receita -->
-      <a routerLink="/recipes/create"> 🍅 Criar receita </a>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Descobrir receitas
+      </a>
 
-      <!-- Receitas do utilizador -->
-      <a routerLink="/my-recipes"> 📖 As minhas receitas </a>
+      @if (authService.getUser()) {
+        <a routerLink="/my-recipes" routerLinkActive="active"> As minhas receitas </a>
 
-      <!-- Favoritos -->
-      <a routerLink="/favorites"> ❤️ Os meus favoritos </a>
+        <a routerLink="/favorites" routerLinkActive="active"> ❤️ Favoritos </a>
 
-      <!-- Sugerir ingrediente -->
-      <a routerLink="/ingredients/suggest"> 🥕 Sugerir ingrediente </a>
+        <a routerLink="/ingredients/suggest" routerLinkActive="active"> Ingredientes </a>
 
-      <!-- Administração: apenas para administradores -->
-      @if (authService.getUser()?.role === 'Admin') {
-        <a routerLink="/admin"> 🛡️ Administração </a>
+        @if (authService.getUser()?.role === 'Admin') {
+          <a routerLink="/admin" routerLinkActive="active" class="admin-nav-link">
+            Administração
+
+            @if (pendingApprovals() > 0) {
+              <span
+                class="admin-notification-count"
+                [attr.aria-label]="pendingApprovals() + ' aprovações pendentes'"
+                [title]="pendingApprovals() + ' aprovações pendentes'"
+              >
+                {{ pendingApprovals() }}
+              </span>
+            }
+          </a>
+        }
       }
+    </nav>
 
-      <!-- Utilizador autenticado -->
-      <span> 👤 Bem-vindo, {{ authService.getUser()?.name }}! </span>
+    <div class="header-actions">
+      @if (authService.getUser()) {
+        <span class="user-greeting"> Olá, {{ authService.getUser()?.name }}! </span>
 
-      <!-- Terminar sessão -->
-      <button type="button" (click)="logout()">Terminar sessão</button>
-    } @else {
-      <!-- Utilizador não autenticado -->
-      <a routerLink="/login"> Iniciar sessão </a>
+        <a routerLink="/recipes/create" class="btn-primary"> + Criar receita </a>
 
-      <a routerLink="/register"> Criar conta </a>
-    }
-  </nav>
+        <button type="button" class="btn-logout" (click)="logout()">Sair</button>
+      } @else {
+        <a routerLink="/login" class="btn-login"> Entrar </a>
+
+        <a routerLink="/register" class="btn-primary"> Criar conta </a>
+      }
+    </div>
+  </div>
 </header>
 
-<!-- Conteúdo das páginas -->
 <router-outlet></router-outlet>
+
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-brand">
+      <span>🍅 TasteHub</span>
+      <p>Boas receitas merecem ser partilhadas.</p>
+    </div>
+
+    <div class="footer-links">
+      <a routerLink="/">Explorar receitas</a>
+      <a routerLink="/register">Junta-te à comunidade</a>
+    </div>
+  </div>
+
+  <div class="footer-bottom">© 2026 TasteHub — Feito com paixão pela cozinha.</div>
+</footer>

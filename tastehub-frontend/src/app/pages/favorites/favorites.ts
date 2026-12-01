@@ -52,6 +52,8 @@ export class Favorites implements OnInit {
 
     this.http.get<Recipe[]>(this.apiUrl, { headers }).subscribe({
       next: (data) => {
+        console.log('RESPOSTA COMPLETA DA API:', JSON.stringify(data, null, 2));
+
         this.recipes.set(data);
         this.isLoading.set(false);
       },

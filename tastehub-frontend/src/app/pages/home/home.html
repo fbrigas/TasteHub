@@ -1,17 +1,199 @@
-<main>
-  <h2>Receitas da comunidade</h2>
+<main class="home-container">
+  <section class="hero">
+    <div class="hero-content">
+      <span class="hero-eyebrow">🍅 BEM-VINDO AO TASTEHUB</span>
 
-  @for (recipe of recipes; track recipe.id) {
-    <article>
-      <h3>
-        <a [routerLink]="['/recipes', recipe.id]">
-          {{ recipe.title }}
+      <h1>
+        Cozinhar é melhor
+        <span>quando partilhamos.</span>
+      </h1>
+
+      <p>
+        Descobre receitas deliciosas, encontra inspiração e partilha os teus pratos favoritos com a
+        comunidade.
+      </p>
+
+      <div class="hero-actions">
+        <a class="hero-button" href="#explorar">
+          Explorar receitas
+          <span aria-hidden="true">→</span>
         </a>
-      </h3>
-      <p>{{ recipe.description }}</p>
-      <p>⏱️ {{ recipe.durationInMinutes }} minutos</p>
-    </article>
-  } @empty {
-    <p>Ainda não existem receitas para apresentar.</p>
-  }
+
+        <span class="hero-note"> Feito para quem adora cozinhar ❤️ </span>
+      </div>
+    </div>
+
+    <div class="hero-decoration" aria-hidden="true">
+      <div class="hero-circle">
+        <span>🍝</span>
+      </div>
+      <span class="floating-ingredient ingredient-one">🍅</span>
+      <span class="floating-ingredient ingredient-two">🌿</span>
+      <span class="floating-ingredient ingredient-three">🥕</span>
+    </div>
+  </section>
+
+  <section class="discover-section" id="explorar">
+    <div class="section-heading">
+      <div>
+        <span class="section-eyebrow">INSPIRAÇÃO PARA TODOS OS DIAS</span>
+        <h2>Descobre a tua próxima receita</h2>
+        <p>Encontra algo delicioso para preparar hoje.</p>
+      </div>
+
+      <span class="community-tag"> ✨ Receitas da comunidade </span>
+    </div>
+
+    <section class="filters" aria-label="Filtros de receitas">
+      <div class="filter-field search-field">
+        <label for="search">Pesquisar receitas</label>
+        <div class="search-input-wrapper">
+          <span aria-hidden="true">🔎</span>
+          <input
+            id="search"
+            type="search"
+            [(ngModel)]="searchTerm"
+            placeholder="Nome da receita ou ingrediente..."
+          />
+        </div>
+      </div>
+
+      <div class="filter-field">
+        <label for="category">Categoria</label>
+        <select id="category" [(ngModel)]="selectedCategory">
+          <option value="">Todas as categorias</option>
+
+          @for (category of categories; track category) {
+            <option [value]="category">
+              {{ getCategoryName(category) }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="duration">Tempo máximo</label>
+        <select id="duration" [(ngModel)]="maxDuration">
+          <option [ngValue]="0">Qualquer duração</option>
+          <option [ngValue]="15">Até 15 minutos</option>
+          <option [ngValue]="30">Até 30 minutos</option>
+          <option [ngValue]="60">Até 60 minutos</option>
+          <option [ngValue]="120">Até 120 minutos</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="sort">Ordenar por</label>
+        <select id="sort" [(ngModel)]="sortBy">
+          <option value="recent">Mais recentes</option>
+          <option value="title">Nome (A-Z)</option>
+          <option value="duration">Menor duração</option>
+          <option value="rating">Melhor avaliação</option>
+        </select>
+      </div>
+
+      <button type="button" class="clear-button" (click)="clearFilters()">Limpar filtros</button>
+    </section>
+
+    @if (isLoading) {
+      <div class="feedback-state">
+        <span class="feedback-icon">⏳</span>
+        <h3>A preparar as receitas...</h3>
+        <p>Estamos a procurar inspiração para ti.</p>
+      </div>
+    } @else if (errorMessage) {
+      <div class="feedback-state">
+        <span class="feedback-icon">⚠️</span>
+        <h3>Não foi possível carregar as receitas</h3>
+        <p>{{ errorMessage }}</p>
+      </div>
+    } @else {
+      <div class="results-header">
+        <p class="results-count">
+          <strong>{{ filteredRecipes.length }}</strong>
+          {{ filteredRecipes.length === 1 ? 'receita encontrada' : 'receitas encontradas' }}
+        </p>
+      </div>
+
+      <section class="recipes-grid">
+        @for (recipe of filteredRecipes; track recipe.id) {
+          <article class="recipe-card">
+            <a
+              class="recipe-image"
+              [routerLink]="['/recipes', recipe.id]"
+              [attr.aria-label]="'Ver receita: ' + recipe.title"
+            >
+              @if (recipe.imageUrl) {
+                <img
+                  class="recipe-photo"
+                  [src]="getImageUrl(recipe.imageUrl)"
+                  [alt]="'Fotografia de ' + recipe.title"
+                  loading="lazy"
+                />
+              } @else {
+                <div class="image-placeholder">
+                  <span class="placeholder-icon">🍽️</span>
+                  <span class="placeholder-text">TasteHub</span>
+                </div>
+              }
+
+              <span class="category-badge">
+                {{ getCategoryName(recipe.category) }}
+              </span>
+            </a>
+
+            <div class="recipe-card-content">
+              <div class="recipe-card-top">
+                <span class="recipe-time"> ⏱️ {{ recipe.durationInMinutes }} min </span>
+
+                <span class="recipe-rating"> ⭐ {{ recipe.averageRating ?? 0 }} / 5 </span>
+              </div>
+
+              <h3>
+                <a [routerLink]="['/recipes', recipe.id]">
+                  {{ recipe.title }}
+                </a>
+              </h3>
+
+              <p class="recipe-description">
+                {{ recipe.description }}
+              </p>
+
+              <div class="recipe-card-footer">
+                <a class="recipe-link" [routerLink]="['/recipes', recipe.id]">
+                  Ver receita
+                  <span aria-hidden="true">→</span>
+                </a>
+
+                <span class="rating-count">
+                  {{ recipe.ratingCount ?? 0 }}
+                  {{ (recipe.ratingCount ?? 0) === 1 ? 'avaliação' : 'avaliações' }}
+                </span>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="feedback-state empty-results">
+            <span class="feedback-icon">🥗</span>
+            <h3>Não encontrámos receitas</h3>
+            <p>Experimenta alterar os filtros ou pesquisar por outro ingrediente.</p>
+
+            <button type="button" class="empty-reset" (click)="clearFilters()">
+              Limpar filtros
+            </button>
+          </div>
+        }
+      </section>
+    }
+  </section>
+
+  <section class="community-banner">
+    <div>
+      <span class="community-eyebrow">❤️ A COZINHA UNE-NOS</span>
+      <h2>Uma boa receita merece ser partilhada.</h2>
+      <p>Descobre novos sabores e inspira outras pessoas com as tuas criações.</p>
+    </div>
+
+    <a routerLink="/recipes/create" class="community-button"> Partilhar uma receita → </a>
+  </section>
 </main>
